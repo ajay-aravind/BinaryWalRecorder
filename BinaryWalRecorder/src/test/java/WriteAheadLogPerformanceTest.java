@@ -6,7 +6,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Assumptions;
 
 import java.io.BufferedOutputStream;
 import java.io.IOException;
@@ -332,7 +331,7 @@ class WriteAheadLogPerformanceTest {
         // MANUAL mode avoids force(false) on every append.
         WriteAheadLog instance =
                 WriteAheadLog.getWriteAheadLog(
-                        WalFlushMode.MANUAL
+                        WalFlushMode.MANUAL_FLUSH
                 );
 
         wal = instance;
@@ -344,6 +343,40 @@ class WriteAheadLogPerformanceTest {
         }
 
         instance.flush();
+
+        long elapsed = System.nanoTime() - start;
+
+        assertEquals(
+                transactionCount,
+                instance.lastSequenceNumber()
+        );
+
+        report(
+                "Manual append + one final flush",
+                elapsed,
+                transactionCount
+        );
+    }
+
+    @Test
+    void benchmarkOneMillionAppendsWithAsyncBackGroundFlush()
+            throws Exception {
+
+        // MANUAL mode avoids force(false) on every append.
+        WriteAheadLog instance =
+                WriteAheadLog.getWriteAheadLog(
+                        WalFlushMode.ASYNC_AUTO_FLUSH
+                );
+
+        wal = instance;
+
+        long start = System.nanoTime();
+
+        for (int i = 0; i < transactionCount; i++) {
+            instance.append(payload);
+        }
+
+        wal.close();
 
         long elapsed = System.nanoTime() - start;
 

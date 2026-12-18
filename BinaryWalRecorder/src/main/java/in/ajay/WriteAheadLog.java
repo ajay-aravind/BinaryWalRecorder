@@ -23,6 +23,7 @@ public class WriteAheadLog implements IWriteAheadLog{
     private WalFileStatus walFileStatus;
     private WalStatus walStatus;
     FileChannel channel;
+    AsyncFileFlusher fileFlusher;
 
     private WriteAheadLog() throws IOException {
 
@@ -70,6 +71,8 @@ public class WriteAheadLog implements IWriteAheadLog{
             throw ex;
         }
 
+        fileFlusher = new AsyncFileFlusher(this);
+
         channel = FileChannel.open(
                 path,
                 StandardOpenOption.WRITE,
@@ -81,7 +84,7 @@ public class WriteAheadLog implements IWriteAheadLog{
         if(writeAheadLog == null){
             writeAheadLog = new WriteAheadLog();
         }
-        writeAheadLog.flushMode = WalFlushMode.AUTO;
+        writeAheadLog.flushMode = WalFlushMode.EACH_APPEND;
         return writeAheadLog;
     }
 
@@ -111,10 +114,15 @@ public class WriteAheadLog implements IWriteAheadLog{
 
                     lastWrittenSequence++;
 
-                    if (flushMode.equals(WalFlushMode.AUTO)) {
+                    if (flushMode.equals(WalFlushMode.EACH_APPEND)) {
                         channel.force(false);
                         lastDurableSequence = lastWrittenSequence;
                     }
+                    else if(flushMode.equals(WalFlushMode.ASYNC_AUTO_FLUSH))
+                    {
+                        fileFlusher.incrementQueueLength();
+                    }
+
                 } catch (Exception ex) {
                     IO.println("Error while appending to wal, marking wal unusable");
                     walFileStatus = WalFileStatus.CORRUPT;
@@ -267,7 +275,7 @@ public class WriteAheadLog implements IWriteAheadLog{
     }
 
     @Override
-    public void close() throws IOException {
+    public void close() throws IOException,InterruptedException {
         if(inputStream != null){
             inputStream.close();
         }
@@ -280,6 +288,9 @@ public class WriteAheadLog implements IWriteAheadLog{
             channel.force(false);
             lastDurableSequence = lastWrittenSequence;
             channel.close();
+        }
+        if(fileFlusher !=null){
+            fileFlusher.close();
         }
         this.walStatus = WalStatus.CLOSED;
     }

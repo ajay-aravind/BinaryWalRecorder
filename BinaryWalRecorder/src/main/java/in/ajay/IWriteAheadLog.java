@@ -12,5 +12,5 @@ public interface IWriteAheadLog extends AutoCloseable{
     long lastSequenceNumber();
 
     @Override
-    void close() throws IOException;
+    void close() throws IOException,InterruptedException;
 }

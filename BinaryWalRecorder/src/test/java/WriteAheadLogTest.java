@@ -692,7 +692,7 @@ class WriteAheadLogTest {
     void shouldNotAdvanceDurableSequenceBeforeManualFlush()
             throws Exception {
 
-        wal = WriteAheadLog.getWriteAheadLog(WalFlushMode.MANUAL);
+        wal = WriteAheadLog.getWriteAheadLog(WalFlushMode.MANUAL_FLUSH);
 
         wal.append("first".getBytes());
         wal.append("second".getBytes());
@@ -705,7 +705,7 @@ class WriteAheadLogTest {
     void shouldAdvanceDurableSequenceAfterManualFlush()
             throws Exception {
 
-        wal = WriteAheadLog.getWriteAheadLog(WalFlushMode.MANUAL);
+        wal = WriteAheadLog.getWriteAheadLog(WalFlushMode.MANUAL_FLUSH);
 
         wal.append("first".getBytes());
         wal.append("second".getBytes());
@@ -722,7 +722,7 @@ class WriteAheadLogTest {
     void shouldNotAdvanceDurableSequenceWhenNoNewRecordsAreAppended()
             throws Exception {
 
-        wal = WriteAheadLog.getWriteAheadLog(WalFlushMode.MANUAL);
+        wal = WriteAheadLog.getWriteAheadLog(WalFlushMode.MANUAL_FLUSH);
 
         wal.append("first".getBytes());
         wal.flush();
@@ -776,7 +776,7 @@ class WriteAheadLogTest {
     @Test
     void shouldFlushPendingRecordsWhenClosed() throws Exception {
 
-        wal = WriteAheadLog.getWriteAheadLog(WalFlushMode.MANUAL);
+        wal = WriteAheadLog.getWriteAheadLog(WalFlushMode.MANUAL_FLUSH);
 
         List<byte[]> payloads = List.of(
                 "first transaction".getBytes(),
